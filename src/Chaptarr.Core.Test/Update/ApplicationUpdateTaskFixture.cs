@@ -21,6 +21,13 @@ namespace Chaptarr.Core.Test.Update
     [TestFixture]
     public class ApplicationUpdateTaskFixture
     {
+        [SetUp]
+        public void SetUp()
+        {
+            // The current command is per thread. An async fixture that resumes elsewhere can leave one behind here.
+            ProgressMessageContext.CommandModel = null;
+        }
+
         [TestCase(UpdateMechanism.Docker, UpdateMechanism.Docker, true, false, false, 0, 1)]
         [TestCase(UpdateMechanism.Docker, UpdateMechanism.Docker, false, false, false, 0, 1)]
         [TestCase(UpdateMechanism.Docker, UpdateMechanism.Docker, false, false, true, 0, 1)]
