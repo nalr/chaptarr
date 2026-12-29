@@ -467,6 +467,16 @@
         message = "SSO sign-in failed. This email address is not on Chaptarr's Allowed Emails list.";
       } else if (ssoError === "oidc_domain_not_allowed") {
         message = "SSO sign-in failed. This email domain is not on Chaptarr's Allowed Email Domains list.";
+      } else if (ssoError === "plex_approval_pending") {
+        message = "Your request to use Chaptarr has been sent. You can sign in once the owner approves it.";
+      } else if (ssoError === "plex_user_blocked") {
+        message = "This Plex account is not allowed to use Chaptarr.";
+      } else if (ssoError === "plex_no_server_access") {
+        message = "This Plex account does not have access to the owner's Plex server.";
+      } else if (ssoError === "plex_owner_servers_unknown") {
+        message = "Chaptarr does not know which Plex server to check yet. The owner needs to sign in with Plex once first.";
+      } else if (ssoError === "plex_unavailable") {
+        message = "Chaptarr could not check your Plex server access. Try again in a few minutes.";
       }
 
       ssoFailedDiv.textContent = message;
@@ -474,7 +484,8 @@
     }
 
     var returnUrl = urlParams.get("returnUrl") || "/";
-    var showLocalLogin = loginFailed || ssoFailed;
+    // A Plex account that was turned away has no use for the local recovery form.
+    var showLocalLogin = loginFailed || (ssoFailed && ssoError.indexOf("plex_") !== 0);
 
     if (localLoginToggle) {
       localLoginToggle.addEventListener("click", function (e) {

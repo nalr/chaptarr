@@ -149,6 +149,10 @@ const links = [
         to: '/settings/general'
       },
       {
+        title: () => translate('PlexUsers'),
+        to: '/settings/users'
+      },
+      {
         title: () => translate('Ui'),
         to: '/settings/ui'
       }

@@ -162,9 +162,10 @@ namespace Chaptarr.Core.Test.Http.Authentication
             var callbackState = cookiePair.Substring(cookiePair.IndexOf('=') + 1);
             controller.Request.Headers.Cookie = cookiePair;
 
-            var result = await controller.Callback(callbackState);
+            var result = await controller.Callback(callbackState) as RedirectResult;
 
-            Assert.That(result, Is.TypeOf<ForbidResult>());
+            Assert.That(result?.Url, Does.Contain("ssoError=plex_owner_servers_unknown"));
+            Assert.That(controller.Response.Headers.SetCookie.ToString(), Does.Not.Contain("ChaptarrPlexAuth="));
         }
 
         [Test]
@@ -253,6 +254,7 @@ namespace Chaptarr.Core.Test.Http.Authentication
         {
             var controller = new PlexAuthenticationController(
                 plex ?? new PlexTvServiceStub(),
+                new PlexUserService(PlexUserServiceFixture.CreateRepository(), LogManager.GetCurrentClassLogger()),
                 config,
                 new CacheManager(),
                 LogManager.GetCurrentClassLogger())

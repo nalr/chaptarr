@@ -137,6 +137,17 @@ function Settings() {
 
         <Link
           className={styles.link}
+          to="/settings/users"
+        >
+          {translate('PlexUsers')}
+        </Link>
+
+        <div className={styles.summary}>
+          {translate('PlexUsersSettingsSummary')}
+        </div>
+
+        <Link
+          className={styles.link}
           to="/settings/ui"
         >
           {translate('Ui')}

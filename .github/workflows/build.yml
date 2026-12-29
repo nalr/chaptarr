@@ -206,6 +206,23 @@ jobs:
         TMPDIR: ${{ runner.temp }}
       run: yarn check-smart-narrator
 
+    - name: Check Plex users
+      if: ${{ !cancelled() && steps.browser_deps.outcome == 'success' }}
+      timeout-minutes: 5
+      env:
+        TMPDIR: ${{ runner.temp }}
+        CHAPTARR_LAYOUT_ARTIFACTS: ${{ runner.temp }}/chaptarr-plex-users-evidence
+      run: yarn check-plex-users
+
+    - name: Upload Plex users evidence
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      with:
+        name: plex-users-evidence
+        path: ${{ runner.temp }}/chaptarr-plex-users-evidence/*.png
+        retention-days: 7
+        if-no-files-found: warn
+
     - name: Upload cover settings evidence
       if: ${{ !cancelled() }}
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

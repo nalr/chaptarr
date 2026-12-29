@@ -18,6 +18,7 @@ namespace NzbDrone.Core.Notifications.Plex.PlexTv
         public string Product { get; set; }
         public string Provides { get; set; }
         public string ClientIdentifier { get; set; }
+        public bool Owned { get; set; }
         public List<PlexTvResourceConnection> Connections { get; set; }
     }
 }

@@ -154,9 +154,10 @@ namespace Chaptarr.Http.Authentication
                         var configuredUserId = configFileProvider.PlexAuthUserId;
                         if (configuredUserId.IsNotNullOrWhiteSpace())
                         {
+                            // Checked on every request, so blocking or removing a user ends their session.
                             var identifier = context.Principal?.FindFirst("identifier")?.Value;
-                            if (identifier.IsNullOrWhiteSpace() ||
-                                !string.Equals(identifier, configuredUserId, StringComparison.Ordinal))
+                            if (!string.Equals(identifier, configuredUserId, StringComparison.Ordinal) &&
+                                !IsApprovedPlexUser(context.HttpContext, identifier))
                             {
                                 context.RejectPrincipal();
                                 await context.HttpContext.SignOutAsync(AuthenticationType.Plex.ToString());
@@ -414,6 +415,12 @@ namespace Chaptarr.Http.Authentication
             return Task.CompletedTask;
         }
 
+        private static bool IsApprovedPlexUser(HttpContext context, string identifier)
+        {
+            return long.TryParse(identifier, NumberStyles.None, CultureInfo.InvariantCulture, out var plexUserId) &&
+                   context.RequestServices.GetRequiredService<IPlexUserService>().IsApproved(plexUserId);
+        }
+
         private static async Task<bool> ValidateCookieStamp(CookieValidatePrincipalContext context, IConfigFileProvider config)
         {
             var stamp = context.Principal?.FindFirst(AuthStampClaim)?.Value;
@@ -471,7 +478,7 @@ namespace Chaptarr.Http.Authentication
             return result.ToString();
         }
 
-        private static string BuildSsoFailedLoginUrl(IConfigFileProvider configFileProvider, string returnUrl, string errorCode)
+        internal static string BuildSsoFailedLoginUrl(IConfigFileProvider configFileProvider, string returnUrl, string errorCode)
         {
             var urlBase = configFileProvider.UrlBase ?? string.Empty;
 

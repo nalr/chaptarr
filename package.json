@@ -36,7 +36,8 @@
     "stylelint-linux": "stylelint $(find frontend -name '*.css') --config frontend/.stylelintrc",
     "stylelint-windows": "stylelint \"frontend/**/*.css\" --config frontend/.stylelintrc",
     "check-wanted-authors": "node frontend/build/check-wanted-authors.cjs",
-    "check-smart-narrator": "node frontend/build/check-smart-narrator.cjs"
+    "check-smart-narrator": "node frontend/build/check-smart-narrator.cjs",
+    "check-plex-users": "node frontend/build/check-plex-users.cjs"
   },
   "repository": {
     "type": "git",

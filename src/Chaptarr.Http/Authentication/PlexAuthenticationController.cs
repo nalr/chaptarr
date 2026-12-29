@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Diacritical;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authentication;
@@ -22,22 +23,30 @@ namespace Chaptarr.Http.Authentication
     [ApiController]
     public class PlexAuthenticationController : Controller
     {
+        private const string OwnerServersUnknown = "plex_owner_servers_unknown";
+        private const string PlexUnavailable = "plex_unavailable";
+        private const string NoServerAccess = "plex_no_server_access";
+        private const string ApprovalPending = "plex_approval_pending";
+        private const string UserBlocked = "plex_user_blocked";
         private static readonly TimeSpan PendingLoginLifetime = TimeSpan.FromMinutes(10);
         private const string InitialBindingRequiresTrustedNetwork = "Initial Plex account binding must be completed from localhost or a trusted local network. Connect through a private LAN, trusted VPN, or SSH tunnel and try again.";
         private static readonly Regex CookieNameRegex = new Regex(@"[^a-z0-9]+", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly object PlexBindingLock = new object();
 
         private readonly IPlexTvService _plexTvService;
+        private readonly IPlexUserService _plexUserService;
         private readonly IConfigFileProvider _configFileProvider;
         private readonly ICached<PlexPendingAuth> _pendingAuth;
         private readonly Logger _logger;
 
         public PlexAuthenticationController(IPlexTvService plexTvService,
+                                            IPlexUserService plexUserService,
                                             IConfigFileProvider configFileProvider,
                                             ICacheManager cacheManager,
                                             Logger logger)
         {
             _plexTvService = plexTvService;
+            _plexUserService = plexUserService;
             _configFileProvider = configFileProvider;
             _pendingAuth = cacheManager.GetCache<PlexPendingAuth>(GetType());
             _logger = logger;
@@ -202,9 +211,19 @@ namespace Chaptarr.Http.Authentication
                     }
                 }
             }
-            if (!string.Equals(configuredUserId, user.Id.ToString(), StringComparison.Ordinal))
+
+            if (string.Equals(configuredUserId, user.Id.ToString(), StringComparison.Ordinal))
             {
-                return Forbid();
+                RememberOwnerServers(configuredUserId, authToken);
+            }
+            else
+            {
+                var rejection = GetRejectionReason(configuredUserId, user, authToken);
+                if (rejection != null)
+                {
+                    _logger.Info("[PLEX-AUTH] Sign-in not allowed for Plex user {0}: {1}", user.Id, rejection);
+                    return Redirect(AuthenticationBuilderExtensions.BuildSsoFailedLoginUrl(_configFileProvider, pending.ReturnUrl, rejection));
+                }
             }
 
             var claims = new List<Claim>
@@ -226,6 +245,57 @@ namespace Chaptarr.Http.Authentication
                 authProperties);
 
             return Redirect(pending.ReturnUrl);
+        }
+
+        private void RememberOwnerServers(string ownerId, string authToken)
+        {
+            try
+            {
+                var servers = GetServers(authToken).Where(r => r.Owned).Select(r => r.ClientIdentifier);
+                _plexUserService.SetOwnerServers(ownerId, servers);
+            }
+            catch (Exception ex)
+            {
+                // The owner must still be able to sign in when this lookup fails.
+                _logger.Warn(ex, "[PLEX-AUTH] Failed to refresh the owner's Plex servers");
+            }
+        }
+
+        private string GetRejectionReason(string ownerId, PlexTvUserResponse user, string authToken)
+        {
+            if (!_plexUserService.HasOwnerServers(ownerId))
+            {
+                return OwnerServersUnknown;
+            }
+
+            bool hasAccess;
+            try
+            {
+                hasAccess = _plexUserService.HasServerAccess(ownerId, GetServers(authToken).Select(r => r.ClientIdentifier));
+            }
+            catch (Exception ex)
+            {
+                _logger.Warn(ex, "[PLEX-AUTH] Failed to check Plex server access");
+                return PlexUnavailable;
+            }
+
+            if (!hasAccess)
+            {
+                return NoServerAccess;
+            }
+
+            return _plexUserService.RecordSignIn(user.Id, GetDisplayName(user), user.Email).Status switch
+            {
+                PlexUserStatus.Approved => null,
+                PlexUserStatus.Blocked => UserBlocked,
+                _ => ApprovalPending
+            };
+        }
+
+        private IEnumerable<PlexTvResourceResponse> GetServers(string authToken)
+        {
+            return _plexTvService.GetResources(authToken)
+                .Where(r => r.Provides != null && r.Provides.Split(',').Any(p => p.Trim().Equals("server", StringComparison.OrdinalIgnoreCase)));
         }
 
         private string NormalizeReturnUrl(string returnUrl)
