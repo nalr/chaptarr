@@ -127,13 +127,18 @@ class PageToolbarSection extends Component {
     const {
       children,
       alignContent,
-      collapseButtons
+      collapseButtons,
+      isHidden
     } = this.props;
 
     const {
       isMeasured,
       width
     } = this.state;
+
+    if (isHidden) {
+      return null;
+    }
 
     const {
       buttons,
@@ -218,12 +223,14 @@ class PageToolbarSection extends Component {
 PageToolbarSection.propTypes = {
   children: PropTypes.node,
   alignContent: PropTypes.oneOf([align.LEFT, align.CENTER, align.RIGHT]),
-  collapseButtons: PropTypes.bool.isRequired
+  collapseButtons: PropTypes.bool.isRequired,
+  isHidden: PropTypes.bool.isRequired
 };
 
 PageToolbarSection.defaultProps = {
   alignContent: align.LEFT,
-  collapseButtons: true
+  collapseButtons: true,
+  isHidden: false
 };
 
 export default PageToolbarSection;

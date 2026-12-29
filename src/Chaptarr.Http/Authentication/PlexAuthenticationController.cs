@@ -234,6 +234,11 @@ namespace Chaptarr.Http.Authentication
                 new Claim(AuthenticationBuilderExtensions.AuthStampClaim, _configFileProvider.AuthCookieStamp)
             };
 
+            if (!string.Equals(configuredUserId, user.Id.ToString(), StringComparison.Ordinal))
+            {
+                claims.Add(new Claim(UserAccessService.PlexMemberClaim, "true"));
+            }
+
             var authProperties = new AuthenticationProperties
             {
                 IsPersistent = true

@@ -1,9 +1,10 @@
+import $ from 'jquery';
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 import { connect } from 'react-redux';
 import { withRouter } from 'react-router-dom';
 import { createSelector } from 'reselect';
-import { fetchTranslations, saveDimensions, setIsSidebarVisible } from 'Store/Actions/appActions';
+import { fetchTranslations, saveDimensions, setIsSidebarVisible, showMessage } from 'Store/Actions/appActions';
 import { fetchAuthor } from 'Store/Actions/authorActions';
 import { fetchCommands } from 'Store/Actions/commandActions';
 import { fetchCustomFilters } from 'Store/Actions/customFilterActions';
@@ -20,6 +21,8 @@ import { fetchStatus } from 'Store/Actions/systemActions';
 import { fetchTags } from 'Store/Actions/tagActions';
 import createDimensionsSelector from 'Store/Selectors/createDimensionsSelector';
 import createSystemStatusSelector from 'Store/Selectors/createSystemStatusSelector';
+import isLimitedUser from 'Utilities/isLimitedUser';
+import translate from 'Utilities/String/translate';
 import ErrorPage from './ErrorPage';
 import LoadingPage from './LoadingPage';
 import Page from './Page';
@@ -60,7 +63,7 @@ const selectIsPopulated = createSelector(
   (state) => state.settings.languages.isPopulated,
   (state) => state.settings.qualityProfiles.isPopulated,
   (state) => state.settings.metadataProfiles.isPopulated,
-  (state) => state.settings.importLists.isPopulated,
+  (state) => state.settings.importLists.isPopulated || isLimitedUser(),
   (state) => state.settings.indexerFlags.isPopulated,
   (state) => state.system.status.isPopulated,
   (state) => state.app.translations.isPopulated,
@@ -217,6 +220,9 @@ function createMapDispatchToProps(dispatch, props) {
     dispatchFetchHardcoverConfig() {
       dispatch(fetchHardcoverConfig());
     },
+    dispatchShowMessage(payload) {
+      dispatch(showMessage(payload));
+    },
     onResize(dimensions) {
       dispatch(saveDimensions(dimensions));
     },
@@ -240,17 +246,28 @@ class PageConnector extends Component {
   }
 
   componentDidMount() {
-    this.props.dispatchFetchHardcoverConfig();
+    // Limited users have no access to these, and nothing they can open needs them.
+    const isLimited = isLimitedUser();
+
+    if (isLimited) {
+      $(document).on('ajaxError.limitedUser', this.onLimitedUserAjaxError);
+    } else {
+      this.props.dispatchFetchHardcoverConfig();
+    }
 
     if (!this.props.isPopulated) {
       this.props.dispatchFetchAuthor();
-      this.props.dispatchFetchCommands();
+
+      if (!isLimited) {
+        this.props.dispatchFetchCommands();
+        this.props.dispatchFetchImportLists();
+      }
+
       this.props.dispatchFetchCustomFilters();
       this.props.dispatchFetchTags();
       this.props.dispatchFetchLanguages();
       this.props.dispatchFetchQualityProfiles();
       this.props.dispatchFetchMetadataProfiles();
-      this.props.dispatchFetchImportLists();
       this.props.dispatchFetchIndexerFlags();
       this.props.dispatchFetchUISettings();
       this.props.dispatchFetchStatus();
@@ -258,8 +275,25 @@ class PageConnector extends Component {
     }
   }
 
+  componentWillUnmount() {
+    $(document).off('ajaxError.limitedUser');
+  }
+
   //
   // Listeners
+
+  onLimitedUserAjaxError = (event, xhr, settings) => {
+    // A refused read just leaves its part of the page empty. A refused action needs an answer.
+    if (xhr.status === 403 && settings.type !== 'GET') {
+      this.props.dispatchShowMessage({
+        id: 'limited-user',
+        name: 'LimitedUser',
+        message: translate('LimitedUserActionRefused'),
+        type: 'error',
+        hideAfter: 8
+      });
+    }
+  };
 
   onSidebarToggle = () => {
     this.props.onSidebarVisibleChange(!this.props.isSidebarVisible);
@@ -284,6 +318,7 @@ class PageConnector extends Component {
 	      dispatchFetchStatus,
 	      dispatchFetchTranslations,
         dispatchFetchHardcoverConfig,
+      dispatchShowMessage,
       ...otherProps
     } = this.props;
 
@@ -328,6 +363,7 @@ class PageConnector extends Component {
   dispatchFetchStatus: PropTypes.func.isRequired,
   dispatchFetchTranslations: PropTypes.func.isRequired,
   dispatchFetchHardcoverConfig: PropTypes.func.isRequired,
+  dispatchShowMessage: PropTypes.func.isRequired,
   onSidebarVisibleChange: PropTypes.func.isRequired
 };
 

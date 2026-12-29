@@ -7,6 +7,7 @@ import PageToolbarSection from 'Components/Page/Toolbar/PageToolbarSection';
 import PageToolbarButton from 'Components/Page/Toolbar/PageToolbarButton';
 import Label from 'Components/Label';
 import { icons } from 'Helpers/Props';
+import isLimitedUser from 'Utilities/isLimitedUser';
 import translate from 'Utilities/String/translate';
 import styles from './SeriesDetails.css';
 
@@ -23,7 +24,7 @@ class SeriesDetails extends Component {
     return (
       <PageContent title={title}>
         <PageToolbar>
-          <PageToolbarSection>
+          <PageToolbarSection isHidden={isLimitedUser()}>
             <PageToolbarButton
               label={translate('RefreshMonitored')}
               iconName={icons.REFRESH}

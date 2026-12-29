@@ -10,6 +10,7 @@ import { icons } from 'Helpers/Props';
 import locationShape from 'Helpers/Props/Shapes/locationShape';
 import dimensions from 'Styles/Variables/dimensions';
 import HealthStatusConnector from 'System/Status/Health/HealthStatusConnector';
+import isLimitedUser from 'Utilities/isLimitedUser';
 import translate from 'Utilities/String/translate';
 import MessagesConnector from './Messages/MessagesConnector';
 import PageSidebarItem from './PageSidebarItem';
@@ -18,7 +19,7 @@ import styles from './PageSidebar.css';
 const HEADER_HEIGHT = parseInt(dimensions.headerHeight);
 const SIDEBAR_WIDTH = parseInt(dimensions.sidebarWidth);
 
-const links = [
+const allLinks = [
   {
     iconName: icons.AUTHOR_CONTINUING,
     title: () => translate('Library'),
@@ -39,11 +40,13 @@ const links = [
       },
       {
         title: () => translate('Bookshelf'),
-        to: '/shelf'
+        to: '/shelf',
+        isAdminOnly: true
       },
       {
         title: () => translate('UnmappedFiles'),
-        to: '/unmapped'
+        to: '/unmapped',
+        isAdminOnly: true
       }
     ]
   },
@@ -66,15 +69,18 @@ const links = [
       },
       {
         title: () => translate('History'),
-        to: '/activity/history'
+        to: '/activity/history',
+        isAdminOnly: true
       },
       {
         title: () => translate('Blocklist'),
-        to: '/activity/blocklist'
+        to: '/activity/blocklist',
+        isAdminOnly: true
       },
       {
         title: () => translate('IgnoredDownloads'),
-        to: '/activity/ignored'
+        to: '/activity/ignored',
+        isAdminOnly: true
       }
     ]
   },
@@ -94,7 +100,8 @@ const links = [
       },
       {
         title: () => translate('AuthorRequests'),
-        to: '/wanted/authors'
+        to: '/wanted/authors',
+        isAdminOnly: true
       }
     ]
   },
@@ -103,6 +110,7 @@ const links = [
     iconName: icons.SETTINGS,
     title: () => translate('Settings'),
     to: '/settings',
+    isAdminOnly: true,
     children: [
       {
         title: () => translate('MediaManagement'),
@@ -163,6 +171,7 @@ const links = [
     iconName: icons.SYSTEM,
     title: () => translate('System'),
     to: '/system/status',
+    isAdminOnly: true,
     children: [
       {
         title: () => translate('Status'),
@@ -195,9 +204,16 @@ const links = [
   {
     iconName: icons.QUICK_IMPORT,
     title: () => translate('Quickstart'),
-    to: '/system/quickstart'
+    to: '/system/quickstart',
+    isAdminOnly: true
   }
 ];
+
+const links = isLimitedUser() ?
+  allLinks
+    .filter((link) => !link.isAdminOnly)
+    .map((link) => (link.children ? { ...link, children: link.children.filter((child) => !child.isAdminOnly) } : link)) :
+  allLinks;
 
 function getActiveParent(pathname) {
   let activeParent = links[0].to;

@@ -26,6 +26,7 @@ import RetagPreviewModalConnector from 'Retag/RetagPreviewModalConnector';
 import AddNewAuthorModal from 'Search/Author/AddNewAuthorModal';
 import getAuthorMediaTypeRootFolderStatus from 'Utilities/Author/getAuthorMediaTypeRootFolderStatus';
 import { getAuthorSearchBookCount } from 'Utilities/Author/getAuthorStatisticsForMediaType';
+import isLimitedUser from 'Utilities/isLimitedUser';
 import translate from 'Utilities/String/translate';
 import getSelectedIds from 'Utilities/Table/getSelectedIds';
 import selectAll from 'Utilities/Table/selectAll';
@@ -320,7 +321,7 @@ class AuthorDetails extends Component {
     return (
       <PageContent title={authorName}>
         <PageToolbar>
-          <PageToolbarSection>
+          <PageToolbarSection isHidden={isLimitedUser()}>
             <PageToolbarButton
               label={translate('RefreshAndScan')}
               iconName={icons.REFRESH}

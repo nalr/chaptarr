@@ -121,6 +121,53 @@ namespace Chaptarr.Core.Test.Http.Authentication
             Assert.That(service.IsApproved(42), Is.False);
         }
 
+        [Test]
+        public void users_are_limited_until_made_administrator()
+        {
+            _service.RecordSignIn(42, "reader", null);
+            _service.SetStatus(42, PlexUserStatus.Approved);
+            Assert.That(_service.FindApproved(42).Role, Is.EqualTo(PlexUserRole.Limited));
+
+            Assert.That(_service.SetRole(42, PlexUserRole.Admin), Is.True);
+            Assert.That(Create().FindApproved(42).Role, Is.EqualTo(PlexUserRole.Admin));
+            Assert.That(_service.RecordSignIn(42, "reader", null).Role, Is.EqualTo(PlexUserRole.Admin));
+            Assert.That(_service.SetRole(43, PlexUserRole.Admin), Is.False);
+        }
+
+        [Test]
+        public void a_list_saved_without_roles_makes_everyone_limited()
+        {
+            _stored[PlexUserService.ConfigKey] = new Config { Key = PlexUserService.ConfigKey, Value = "{\"users\":[{\"id\":42,\"name\":\"reader\",\"status\":\"approved\"}]}" };
+
+            Assert.That(Create().FindApproved(42).Role, Is.EqualTo(PlexUserRole.Limited));
+        }
+
+        [Test]
+        public void each_approved_user_has_a_key_that_blocking_revokes_for_good()
+        {
+            foreach (var id in new long[] { 42, 43 })
+            {
+                _service.RecordSignIn(id, "reader", null);
+                Assert.That(_service.GetApiKey(id), Is.Null, "A pending user has no key");
+                _service.SetStatus(id, PlexUserStatus.Approved);
+            }
+
+            var key = _service.GetApiKey(42);
+            Assert.That(key, Has.Length.EqualTo(32));
+            Assert.That(_service.GetApiKey(43), Is.Not.EqualTo(key));
+            Assert.That(Create().GetApiKey(42), Is.EqualTo(key));
+            Assert.That(_service.FindApprovedByApiKey(key).Id, Is.EqualTo(42));
+            Assert.That(_service.FindApprovedByApiKey(null), Is.Null);
+            Assert.That(_service.FindApprovedByApiKey(key + "0"), Is.Null);
+
+            _service.SetStatus(42, PlexUserStatus.Blocked);
+            Assert.That(_service.FindApprovedByApiKey(key), Is.Null);
+
+            _service.SetStatus(42, PlexUserStatus.Approved);
+            Assert.That(_service.FindApprovedByApiKey(key), Is.Null);
+            Assert.That(_service.GetApiKey(42), Is.Not.EqualTo(key));
+        }
+
         private PlexUserService Create()
         {
             return new PlexUserService(CreateRepository(_stored), LogManager.GetCurrentClassLogger());

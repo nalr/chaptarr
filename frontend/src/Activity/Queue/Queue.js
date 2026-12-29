@@ -16,6 +16,7 @@ import TableBody from 'Components/Table/TableBody';
 import TableOptionsModalWrapper from 'Components/Table/TableOptions/TableOptionsModalWrapper';
 import TablePager from 'Components/Table/TablePager';
 import { align, icons, kinds } from 'Helpers/Props';
+import isLimitedUser from 'Utilities/isLimitedUser';
 import getErrorMessage from 'Utilities/Object/getErrorMessage';
 import getRemovedItems from 'Utilities/Object/getRemovedItems';
 import hasDifferentItems from 'Utilities/Object/hasDifferentItems';
@@ -234,7 +235,7 @@ class Queue extends Component {
     return (
       <PageContent title={translate('Queue')}>
         <PageToolbar>
-          <PageToolbarSection>
+          <PageToolbarSection isHidden={isLimitedUser()}>
             <PageToolbarButton
               label={translate('Refresh')}
               iconName={icons.REFRESH}

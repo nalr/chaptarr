@@ -1180,6 +1180,7 @@ namespace Chaptarr.Api.V1.Books
             };
         }
 
+				        [LimitedAdd]
 				        [RestPostById]
 				        [ProducesResponseType(typeof(ProviderAmbiguityResource), ProviderAmbiguityHelper.StatusCode)]
 				        [ProducesResponseType(typeof(ApiErrorResource), 422)]

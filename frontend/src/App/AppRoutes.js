@@ -41,9 +41,17 @@ import Tasks from 'System/Tasks/Tasks';
 import Updates from 'System/Updates/Updates';
 import UnmappedFilesTableConnector from 'UnmappedFiles/UnmappedFilesTableConnector';
 import getPathWithUrlBase from 'Utilities/getPathWithUrlBase';
+import isLimitedUser from 'Utilities/isLimitedUser';
+import translate from 'Utilities/String/translate';
 import AuthorsConnector from 'Wanted/Authors/AuthorsConnector';
 import CutoffUnmetConnector from 'Wanted/CutoffUnmet/CutoffUnmetConnector';
 import MissingConnector from 'Wanted/Missing/MissingConnector';
+
+function renderAdminOnly() {
+  return (
+    <NotFound message={translate('LimitedUserPageUnavailable')} />
+  );
+}
 
 function AppRoutes(props) {
   const {
@@ -53,6 +61,15 @@ function AppRoutes(props) {
   return (
     <NavigationErrorBoundary>
       <Switch>
+        {
+          isLimitedUser() ?
+            <Route
+              path="/:adminPage(settings|system|unmapped|shelf|activity/history|activity/blocklist|activity/ignored|wanted/authors)"
+              render={renderAdminOnly}
+            /> :
+            null
+        }
+
         {/*
           Author
         */}

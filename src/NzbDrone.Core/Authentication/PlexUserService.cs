@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using NLog;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Serializer;
@@ -24,7 +26,19 @@ namespace NzbDrone.Core.Authentication
         /// </summary>
         PlexUser RecordSignIn(long id, string name, string email);
         bool IsApproved(long id);
+
+        /// <summary>
+        /// Returns the user only while they are approved.
+        /// </summary>
+        PlexUser FindApproved(long id);
+        PlexUser FindApprovedByApiKey(string apiKey);
+
+        /// <summary>
+        /// Returns the approved user's own API key, creating it on first use.
+        /// </summary>
+        string GetApiKey(long id);
         bool SetStatus(long id, PlexUserStatus status);
+        bool SetRole(long id, PlexUserRole role);
         bool Remove(long id);
     }
 
@@ -123,9 +137,57 @@ namespace NzbDrone.Core.Authentication
 
         public bool IsApproved(long id)
         {
+            return FindApproved(id) != null;
+        }
+
+        public PlexUser FindApproved(long id)
+        {
             lock (_lock)
             {
-                return Load().Users.Any(u => u.Id == id && u.Status == PlexUserStatus.Approved);
+                var user = Load().Users.SingleOrDefault(u => u.Id == id && u.Status == PlexUserStatus.Approved);
+
+                return user == null ? null : Copy(user);
+            }
+        }
+
+        public PlexUser FindApprovedByApiKey(string apiKey)
+        {
+            if (apiKey.IsNullOrWhiteSpace())
+            {
+                return null;
+            }
+
+            var provided = Encoding.UTF8.GetBytes(apiKey);
+
+            lock (_lock)
+            {
+                var user = Load().Users.FirstOrDefault(u => u.Status == PlexUserStatus.Approved &&
+                    u.ApiKey.IsNotNullOrWhiteSpace() &&
+                    CryptographicOperations.FixedTimeEquals(provided, Encoding.UTF8.GetBytes(u.ApiKey)));
+
+                return user == null ? null : Copy(user);
+            }
+        }
+
+        public string GetApiKey(long id)
+        {
+            lock (_lock)
+            {
+                var users = Load().Users.Select(Copy).ToList();
+                var user = users.SingleOrDefault(u => u.Id == id && u.Status == PlexUserStatus.Approved);
+
+                if (user == null)
+                {
+                    return null;
+                }
+
+                if (user.ApiKey.IsNullOrWhiteSpace())
+                {
+                    user.ApiKey = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
+                    SaveUsers(users);
+                }
+
+                return user.ApiKey;
             }
         }
 
@@ -142,6 +204,32 @@ namespace NzbDrone.Core.Authentication
                 }
 
                 user.Status = status;
+
+                if (status != PlexUserStatus.Approved)
+                {
+                    // Approving someone again must not revive a key they may have kept.
+                    user.ApiKey = null;
+                }
+
+                SaveUsers(users);
+
+                return true;
+            }
+        }
+
+        public bool SetRole(long id, PlexUserRole role)
+        {
+            lock (_lock)
+            {
+                var users = Load().Users.Select(Copy).ToList();
+                var user = users.SingleOrDefault(u => u.Id == id);
+
+                if (user == null)
+                {
+                    return false;
+                }
+
+                user.Role = role;
                 SaveUsers(users);
 
                 return true;
@@ -229,6 +317,8 @@ namespace NzbDrone.Core.Authentication
                 Name = user.Name,
                 Email = user.Email,
                 Status = user.Status,
+                Role = user.Role,
+                ApiKey = user.ApiKey,
                 RequestedAt = user.RequestedAt,
                 LastSignIn = user.LastSignIn
             };

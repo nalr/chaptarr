@@ -30,6 +30,11 @@ const columns = [
     isVisible: true
   },
   {
+    name: 'role',
+    label: () => translate('PlexUsersRole'),
+    isVisible: true
+  },
+  {
     name: 'requestedAt',
     label: () => translate('RequestedAt'),
     isVisible: true
@@ -123,6 +128,10 @@ function PlexUsers() {
     update(`/plexuser/${id}/block`, 'POST');
   }, [update]);
 
+  const onRolePress = useCallback((id, action) => {
+    update(`/plexuser/${id}/${action}`, 'POST');
+  }, [update]);
+
   const onRemovePress = useCallback((id) => {
     setUserToRemove(data.users.find((user) => user.id === id));
   }, [data]);
@@ -200,6 +209,14 @@ function PlexUsers() {
         }
 
         {
+          data && data.localAccessUnrestricted ?
+            <Alert kind={kinds.DANGER}>
+              {translate('PlexUsersLocalAccessWarning')}
+            </Alert> :
+            null
+        }
+
+        {
           data && data.ownerName ?
             <div>
               {translate('PlexUsersOwner', { name: data.ownerName })}
@@ -227,6 +244,7 @@ function PlexUsers() {
                       isUpdating={isUpdating}
                       onApprovePress={onApprovePress}
                       onBlockPress={onBlockPress}
+                      onRolePress={onRolePress}
                       onRemovePress={onRemovePress}
                     />
                   ))

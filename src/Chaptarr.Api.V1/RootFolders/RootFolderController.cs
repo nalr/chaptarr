@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Chaptarr.Http;
+using Chaptarr.Http.Authentication;
 using Chaptarr.Http.REST;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
@@ -267,7 +268,22 @@ namespace Chaptarr.Api.V1.RootFolders
             var allRootFolders = _rootFolderService.AllWithSpaceStats();
             var rootFolders = RootFolderMediaTypeFilter.Filter(allRootFolders, mediaType);
 
-            return rootFolders.ToResource(allRootFolders, _configService.DefaultAudiobookRootFolderPath, _configService.DefaultEbookRootFolderPath);
+            var resources = rootFolders.ToResource(allRootFolders, _configService.DefaultAudiobookRootFolderPath, _configService.DefaultEbookRootFolderPath);
+
+            if (HttpContext.IsLimitedUser())
+            {
+                // Choosing a folder does not need the Calibre server's connection details.
+                foreach (var resource in resources)
+                {
+                    resource.Host = null;
+                    resource.Port = 0;
+                    resource.UrlBase = null;
+                    resource.Username = null;
+                    resource.Library = null;
+                }
+            }
+
+            return resources;
         }
 
         [RestDeleteById]

@@ -16,6 +16,7 @@ import TableOptionsModalWrapper from 'Components/Table/TableOptions/TableOptions
 import { align, icons, kinds, sortDirections } from 'Helpers/Props';
 import { shouldConfirmSearch } from 'Utilities/Author/getAuthorStatisticsForMediaType';
 import { getBookFilingBucket } from 'Utilities/Book/getBookFilingKey';
+import isLimitedUser from 'Utilities/isLimitedUser';
 import getErrorMessage from 'Utilities/Object/getErrorMessage';
 import hasDifferentItemsOrOrder from 'Utilities/Object/hasDifferentItemsOrOrder';
 import translate from 'Utilities/String/translate';
@@ -575,7 +576,7 @@ class BookIndex extends Component {
             />
           }
         >
-          <PageToolbarSection>
+          <PageToolbarSection isHidden={isLimitedUser()}>
             <PageToolbarButton
               label={refreshLabel}
               iconName={icons.REFRESH}

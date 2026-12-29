@@ -10,6 +10,7 @@ import LoadingIndicator from 'Components/Loading/LoadingIndicator';
 import PageContent from 'Components/Page/PageContent';
 import PageContentBody from 'Components/Page/PageContentBody';
 import { icons, kinds } from 'Helpers/Props';
+import isLimitedUser from 'Utilities/isLimitedUser';
 import getErrorMessage from 'Utilities/Object/getErrorMessage';
 import translate from 'Utilities/String/translate';
 import AddNewAuthorSearchResultConnector from './Author/AddNewAuthorSearchResultConnector';
@@ -202,6 +203,14 @@ class AddNewItem extends Component {
     return (
       <PageContent title={translate('AddNewItem')}>
         <PageContentBody>
+          {
+            isLimitedUser() ?
+              <Alert kind={kinds.INFO}>
+                {translate('LimitedUserAddHelp')}
+              </Alert> :
+              null
+          }
+
           <div className={styles.searchContainer}>
             <div className={styles.searchIconContainer}>
               <Icon

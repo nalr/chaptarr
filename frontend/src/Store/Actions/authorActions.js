@@ -8,6 +8,7 @@ import { getAuthorStatisticsForMediaType } from 'Utilities/Author/getAuthorStati
 import getAuthorUpdatePayload from 'Utilities/Author/getAuthorUpdatePayload';
 import createAjaxRequest from 'Utilities/createAjaxRequest';
 import dateFilterPredicate from 'Utilities/Date/dateFilterPredicate';
+import isLimitedUser from 'Utilities/isLimitedUser';
 import getErrorMessage from 'Utilities/Object/getErrorMessage';
 import translate from 'Utilities/String/translate';
 import { showMessage } from './appActions';
@@ -518,6 +519,11 @@ export const actionHandlers = handleThunks({
       section,
       lastSelectedMediaType: mediaType
     }));
+
+    // The saved choice is shared by everyone, so a limited user only changes their own view.
+    if (isLimitedUser()) {
+      return;
+    }
 
     const promise = createAjaxRequest({
       url: `/author/${authorId}/selectedMediaType/${mediaType}`,

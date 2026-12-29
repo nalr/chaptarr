@@ -1,4 +1,4 @@
-/* Verify the Plex Users page: list, approve, block, remove with confirmation, and failure messages. */
+/* Verify the Plex Users page: list, approve, roles, block, remove with confirmation, and failure messages. */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -46,8 +46,8 @@ async function check(browser, width) {
   });
 
   let users = [
-    { id: 11, name: 'New Reader', email: 'new@example.org', status: 'pending', requestedAt: '2026-10-04T00:00:00Z', lastSignIn: null },
-    { id: 12, name: 'Known Reader', email: 'known@example.org', status: 'approved', requestedAt: '2026-10-01T00:00:00Z', lastSignIn: '2026-10-04T00:00:00Z' }
+    { id: 11, name: 'New Reader', email: 'new@example.org', status: 'pending', role: 'limited', requestedAt: '2026-10-04T00:00:00Z', lastSignIn: null },
+    { id: 12, name: 'Known Reader', email: 'known@example.org', status: 'approved', role: 'limited', requestedAt: '2026-10-01T00:00:00Z', lastSignIn: '2026-10-04T00:00:00Z' }
   ];
   let failUpdate = false;
   const updates = [];
@@ -60,9 +60,9 @@ async function check(browser, width) {
       return route.fulfill({ json: { Strings: strings } });
     }
     if (pathname === '/api/v1/plexuser') {
-      return route.fulfill({ json: { plexLoginEnabled: true, ownerName: 'Owner', serversKnown: true, users } });
+      return route.fulfill({ json: { plexLoginEnabled: true, ownerName: 'Owner', serversKnown: true, localAccessUnrestricted: true, users } });
     }
-    const match = pathname.match(/^\/api\/v1\/plexuser\/(\d+)(?:\/(approve|block))?$/);
+    const match = pathname.match(/^\/api\/v1\/plexuser\/(\d+)(?:\/(approve|block|makeadmin|makelimited))?$/);
     if (match) {
       updates.push(`${request.method()} ${pathname}`);
       if (failUpdate) {
@@ -72,8 +72,13 @@ async function check(browser, width) {
       if (request.method() === 'DELETE') {
         users = users.filter((user) => user.id !== id);
       } else {
-        const status = match[2] === 'approve' ? 'approved' : 'blocked';
-        users = users.map((user) => (user.id === id ? { ...user, status } : user));
+        const change = {
+          approve: { status: 'approved' },
+          block: { status: 'blocked' },
+          makeadmin: { role: 'admin' },
+          makelimited: { role: 'limited' }
+        }[match[2]];
+        users = users.map((user) => (user.id === id ? { ...user, ...change } : user));
       }
       return route.fulfill({ json: {} });
     }
@@ -99,11 +104,19 @@ async function check(browser, width) {
     const button = (scope, name) => scope.getByRole('button', { name, exact: true });
     await row('New Reader').getByText(strings.PlexUsersPending, { exact: true }).waitFor();
     await page.getByText(strings.PlexUsersFullAccessWarning, { exact: true }).waitFor();
+    await page.getByText(strings.PlexUsersLocalAccessWarning, { exact: true }).waitFor();
     assert.equal(await button(row('Known Reader'), strings.PlexUsersApprove).count(), 0, 'An approved user needs no Approve button');
+    assert.equal(await button(row('New Reader'), strings.PlexUsersMakeAdmin).count(), 0, 'Only an approved user can become an administrator');
     await page.screenshot({ path: path.join(artifacts, `plex-users-${width}.png`), fullPage: true });
 
     await button(row('New Reader'), strings.PlexUsersApprove).click();
     await row('New Reader').getByText(strings.PlexUsersApproved, { exact: true }).waitFor();
+    await row('New Reader').getByText(strings.PlexUsersLimited, { exact: true }).waitFor();
+
+    await button(row('New Reader'), strings.PlexUsersMakeAdmin).click();
+    await row('New Reader').getByText(strings.PlexUsersAdmin, { exact: true }).waitFor();
+    await button(row('New Reader'), strings.PlexUsersMakeLimited).click();
+    await row('New Reader').getByText(strings.PlexUsersLimited, { exact: true }).waitFor();
 
     await button(row('New Reader'), strings.PlexUsersBlock).click();
     await row('New Reader').getByText(strings.PlexUsersBlocked, { exact: true }).waitFor();
@@ -124,6 +137,8 @@ async function check(browser, width) {
 
     assert.deepEqual(updates, [
       'POST /api/v1/plexuser/11/approve',
+      'POST /api/v1/plexuser/11/makeadmin',
+      'POST /api/v1/plexuser/11/makelimited',
       'POST /api/v1/plexuser/11/block',
       'POST /api/v1/plexuser/11/approve',
       'DELETE /api/v1/plexuser/12'
@@ -145,7 +160,7 @@ async function check(browser, width) {
     for (const width of [1440, 375]) {
       await check(browser, width);
     }
-    console.log('PASS: Plex Users list, approve, block, failed update, cancelled and confirmed removal on desktop and mobile.');
+    console.log('PASS: Plex Users list, approve, roles, block, failed update, cancelled and confirmed removal on desktop and mobile.');
   } finally {
     try {
       if (browser) {

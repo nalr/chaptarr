@@ -66,6 +66,7 @@ namespace NzbDrone.Core.Books.Services
     public class MonitoringConfig
     {
         public const string NativeAuthorAddOrigin = "ApiV1AuthorAdd";
+        public const string ExistingAuthorRejectedMessage = "This author is already in the library. You can still add single books. Ask an administrator to change the author's settings.";
         // Queued automatic-list requests can outlive the producer version that created them.
         public static bool IsImportListRequestOrigin(string requestedBy)
         {
@@ -82,6 +83,8 @@ namespace NzbDrone.Core.Books.Services
         // policy for later rows.
         public bool? SyncMonitoredAcrossFormats { get; set; }
         public bool IsAuthorSettingsRequest { get; set; }
+        // Set for callers who may add authors but not change the settings of one already in the library.
+        public bool RejectExistingAuthor { get; set; }
         // Request-local preflight result, shared with the API's initial-monitoring handoff.
         public IReadOnlySet<BookMediaType> ExistingCatalogMediaTypes { get; internal set; } = new HashSet<BookMediaType>();
 
@@ -269,6 +272,7 @@ namespace NzbDrone.Core.Books.Services
                     var separator = providerId.IndexOf(':');
                     if (separator > 0)
                         requestedExistingAuthor = _authorService.FindByProviderId(providerId[..separator], providerId[(separator + 1)..]);
+                    ThrowIfExistingAuthorRejected(requestedExistingAuthor, config);
                     config.ExistingCatalogMediaTypes = requestedExistingAuthor == null
                         ? new HashSet<BookMediaType>() : _bookService.GetMediaTypesByAuthor(requestedExistingAuthor.Id);
                     var pendingSettings = requestedExistingAuthor == null ? _pendingImportService?.GetByProviderId(providerId) : null;
@@ -424,6 +428,8 @@ namespace NzbDrone.Core.Books.Services
                 }
                 var existingAuthor = FindExistingAuthor(providerId, author);
                 ThrowIfImportListAuthorExcluded(providerId, author, config);
+                // The requested ID may be another provider's ID for an author already in the library.
+                ThrowIfExistingAuthorRejected(existingAuthor, config);
                 if (existingAuthor != null)
                 {
                     var handledAuthor = HandleExisting(existingAuthor);
@@ -1402,6 +1408,17 @@ namespace NzbDrone.Core.Books.Services
             existingAuthor.LastInfoSync = DateTime.UtcNow;
 
             return _authorService.UpdateAuthor(existingAuthor);
+        }
+
+        internal static void ThrowIfExistingAuthorRejected(Author existingAuthor, MonitoringConfig config)
+        {
+            if (existingAuthor != null && config?.RejectExistingAuthor == true)
+            {
+                throw new ValidationException(new[]
+                {
+                    new ValidationFailure("ForeignAuthorId", MonitoringConfig.ExistingAuthorRejectedMessage)
+                });
+            }
         }
 
         private Author ApplyExistingAuthorProgressiveSettings(Author existingAuthor, MonitoringConfig config)

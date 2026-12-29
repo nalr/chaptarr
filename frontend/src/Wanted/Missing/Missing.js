@@ -20,6 +20,7 @@ import UnmappedFilesMediaTypeToggle from 'UnmappedFiles/UnmappedFilesMediaTypeTo
 import { shouldConfirmSearch } from 'Utilities/Author/getAuthorStatisticsForMediaType';
 import getWantedSearchCount from 'Utilities/Book/getWantedSearchCount';
 import getFilterValue from 'Utilities/Filter/getFilterValue';
+import isLimitedUser from 'Utilities/isLimitedUser';
 import hasDifferentItems from 'Utilities/Object/hasDifferentItems';
 import translate from 'Utilities/String/translate';
 import getSelectedIds from 'Utilities/Table/getSelectedIds';
@@ -192,7 +193,7 @@ class Missing extends Component {
             />
           }
         >
-          <PageToolbarSection>
+          <PageToolbarSection isHidden={isLimitedUser()}>
             <PageToolbarButton
               label={translate('SearchSelected')}
               iconName={icons.SEARCH}

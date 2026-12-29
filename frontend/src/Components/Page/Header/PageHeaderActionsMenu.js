@@ -7,6 +7,7 @@ import MenuContent from 'Components/Menu/MenuContent';
 import MenuItem from 'Components/Menu/MenuItem';
 import MenuItemSeparator from 'Components/Menu/MenuItemSeparator';
 import { align, icons, kinds } from 'Helpers/Props';
+import isLimitedUser from 'Utilities/isLimitedUser';
 import translate from 'Utilities/String/translate';
 import styles from './PageHeaderActionsMenu.css';
 
@@ -36,24 +37,30 @@ function PageHeaderActionsMenu(props) {
             {translate('KeyboardShortcuts')}
           </MenuItem>
 
-          <MenuItemSeparator />
+          {
+            isLimitedUser() ?
+              null :
+              <>
+                <MenuItemSeparator />
 
-          <MenuItem onPress={onRestartPress}>
-            <Icon
-              className={styles.itemIcon}
-              name={icons.RESTART}
-            />
-            {translate('Restart')}
-          </MenuItem>
+                <MenuItem onPress={onRestartPress}>
+                  <Icon
+                    className={styles.itemIcon}
+                    name={icons.RESTART}
+                  />
+                  {translate('Restart')}
+                </MenuItem>
 
-          <MenuItem onPress={onShutdownPress}>
-            <Icon
-              className={styles.itemIcon}
-              name={icons.SHUTDOWN}
-              kind={kinds.DANGER}
-            />
-            {translate('Shutdown')}
-          </MenuItem>
+                <MenuItem onPress={onShutdownPress}>
+                  <Icon
+                    className={styles.itemIcon}
+                    name={icons.SHUTDOWN}
+                    kind={kinds.DANGER}
+                  />
+                  {translate('Shutdown')}
+                </MenuItem>
+              </>
+          }
 
           {
             showLogout &&

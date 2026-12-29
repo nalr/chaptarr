@@ -278,6 +278,7 @@ namespace NzbDrone.Host
             app.UseCors();
             app.UseAuthentication();
             app.UseAuthorization();
+            app.UseMiddleware<LimitedAccessMiddleware>();
             app.UseResponseCompression();
             app.Properties["host.AppName"] = BuildInfo.AppName;
 

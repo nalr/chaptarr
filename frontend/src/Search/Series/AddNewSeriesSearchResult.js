@@ -4,6 +4,7 @@ import Icon from 'Components/Icon';
 import Label from 'Components/Label';
 import Link from 'Components/Link/Link';
 import { icons, sizes } from 'Helpers/Props';
+import isLimitedUser from 'Utilities/isLimitedUser';
 import translate from 'Utilities/String/translate';
 import AddNewSeriesModal from './AddNewSeriesModal';
 import styles from './AddNewSeriesSearchResult.css';
@@ -55,7 +56,13 @@ class AddNewSeriesSearchResult extends Component {
       isNewAddSeriesModalOpen
     } = this.state;
 
-    const linkProps = isExistingSeries ? { to: `/series/${titleSlug}` } : { onPress: this.onPress };
+    let linkProps = { onPress: this.onPress };
+
+    if (isExistingSeries) {
+      linkProps = { to: `/series/${titleSlug}` };
+    } else if (isLimitedUser()) {
+      linkProps = { isDisabled: true };
+    }
 
     return (
       <div className={styles.searchResult}>

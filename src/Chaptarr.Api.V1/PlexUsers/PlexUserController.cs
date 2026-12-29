@@ -27,6 +27,7 @@ namespace Chaptarr.Api.V1.PlexUsers
                 PlexLoginEnabled = _configFileProvider.AuthenticationMethod == AuthenticationType.Plex,
                 OwnerName = _configFileProvider.PlexAuthUsername,
                 ServersKnown = _plexUserService.HasOwnerServers(_configFileProvider.PlexAuthUserId),
+                LocalAccessUnrestricted = _configFileProvider.AuthenticationRequired == AuthenticationRequiredType.DisabledForLocalAddresses,
                 Users = _plexUserService.All()
                     .OrderBy(u => u.Status)
                     .ThenBy(u => u.Name, StringComparer.OrdinalIgnoreCase)
@@ -36,6 +37,7 @@ namespace Chaptarr.Api.V1.PlexUsers
                         Name = u.Name,
                         Email = u.Email,
                         Status = u.Status,
+                        Role = u.Role,
                         RequestedAt = u.RequestedAt,
                         LastSignIn = u.LastSignIn
                     })
@@ -53,6 +55,18 @@ namespace Chaptarr.Api.V1.PlexUsers
         public IActionResult Block(long id)
         {
             return _plexUserService.SetStatus(id, PlexUserStatus.Blocked) ? Ok(new { }) : NotFound();
+        }
+
+        [HttpPost("{id:long}/makeadmin")]
+        public IActionResult MakeAdmin(long id)
+        {
+            return _plexUserService.SetRole(id, PlexUserRole.Admin) ? Ok(new { }) : NotFound();
+        }
+
+        [HttpPost("{id:long}/makelimited")]
+        public IActionResult MakeLimited(long id)
+        {
+            return _plexUserService.SetRole(id, PlexUserRole.Limited) ? Ok(new { }) : NotFound();
         }
 
         [HttpDelete("{id:long}")]

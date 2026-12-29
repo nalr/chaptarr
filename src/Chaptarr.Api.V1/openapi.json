@@ -10314,6 +10314,52 @@
         }
       }
     },
+    "/api/v1/plexuser/{id}/makeadmin": {
+      "post": {
+        "tags": [
+          "PlexUser"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/plexuser/{id}/makelimited": {
+      "post": {
+        "tags": [
+          "PlexUser"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/plexuser/{id}": {
       "delete": {
         "tags": [
@@ -21461,6 +21507,9 @@
           "serversKnown": {
             "type": "boolean"
           },
+          "localAccessUnrestricted": {
+            "type": "boolean"
+          },
           "users": {
             "type": "array",
             "items": {
@@ -21493,6 +21542,13 @@
               }
             ]
           },
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlexUserRole"
+              }
+            ]
+          },
           "requestedAt": {
             "type": "string",
             "format": "date-time"
@@ -21504,6 +21560,13 @@
           }
         },
         "additionalProperties": false
+      },
+      "PlexUserRole": {
+        "enum": [
+          "limited",
+          "admin"
+        ],
+        "type": "string"
       },
       "PlexUserStatus": {
         "enum": [

@@ -152,7 +152,8 @@ namespace Chaptarr.Http.Authentication
                         }
 
                         var configuredUserId = configFileProvider.PlexAuthUserId;
-                        if (configuredUserId.IsNotNullOrWhiteSpace())
+                        if (configuredUserId.IsNotNullOrWhiteSpace() ||
+                            context.Principal?.HasClaim(UserAccessService.PlexMemberClaim, "true") == true)
                         {
                             // Checked on every request, so blocking or removing a user ends their session.
                             var identifier = context.Principal?.FindFirst("identifier")?.Value;

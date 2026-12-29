@@ -9,6 +9,7 @@ using Chaptarr.Api.V1.Books;
 using Chaptarr.Api.V1.MediaTypes;
 using Chaptarr.Api.V1.ProviderIds;
 using Chaptarr.Http;
+using Chaptarr.Http.Authentication;
 using Chaptarr.Http.Middleware;
 using Chaptarr.Http.REST;
 using FluentValidation;
@@ -566,6 +567,7 @@ namespace Chaptarr.Api.V1.Author
         }
 
         [HttpPost("import")]
+        [LimitedAdd]
         [ProducesResponseType(typeof(ProviderAmbiguityResource), ProviderAmbiguityHelper.StatusCode)]
         public async Task<ActionResult<AuthorResource>> ImportAuthor([FromBody] AuthorImportResource importResource)
         {
@@ -589,6 +591,8 @@ namespace Chaptarr.Api.V1.Author
                 _authorService, _providerAliasService, provider, providerId, "foreignAuthorId", _logger, "importing author"));
             if (ambiguity != null) return ambiguity;
             var existingAuthor = ProviderAmbiguityHelper.FindAuthorProviderMatches(_authorService, _providerAliasService, provider, providerId, _logger).SingleOrDefault();
+            if (existingAuthor != null && HttpContext.IsLimitedUser())
+                throw new ValidationException(new[] { new ValidationFailure("ForeignAuthorId", MonitoringConfig.ExistingAuthorRejectedMessage) });
             var audio = ResolveImportMonitoring(importResource, BookMediaType.Audiobook);
             var ebook = ResolveImportMonitoring(importResource, BookMediaType.Ebook);
             if ((createAudio && audio.MonitorExistingMode == MonitorTypes.SpecificBook) ||
@@ -600,6 +604,7 @@ namespace Chaptarr.Api.V1.Author
             {
                 IsManualAddition = true,
                 IsAuthorSettingsRequest = true,
+                RejectExistingAuthor = HttpContext.IsLimitedUser(),
                 SyncMonitoredAcrossFormats = importResource.SyncMonitoredAcrossFormats,
                 QueueIfUnavailable = existingAuthor == null,
                 RequestedBy = "UserInterface",

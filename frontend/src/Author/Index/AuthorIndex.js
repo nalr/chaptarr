@@ -17,6 +17,7 @@ import PageToolbarSeparator from 'Components/Page/Toolbar/PageToolbarSeparator';
 import TableOptionsModalWrapper from 'Components/Table/TableOptions/TableOptionsModalWrapper';
 import { align, icons, kinds, sortDirections } from 'Helpers/Props';
 import { filterAuthorsByMediaType } from 'Utilities/Author/getAuthorMediaTypeRootFolderStatus';
+import isLimitedUser from 'Utilities/isLimitedUser';
 import getErrorMessage from 'Utilities/Object/getErrorMessage';
 import hasDifferentItemsOrOrder from 'Utilities/Object/hasDifferentItemsOrOrder';
 import translate from 'Utilities/String/translate';
@@ -371,7 +372,7 @@ class AuthorIndex extends Component {
             />
           }
         >
-          <PageToolbarSection>
+          <PageToolbarSection isHidden={isLimitedUser()}>
             <PageToolbarButton
               label={refreshLabel}
               iconName={icons.REFRESH}

@@ -5,8 +5,11 @@ using System.Reflection;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using NLog;
 using NUnit.Framework;
+using Chaptarr.Core.Test.Http.Authentication;
 using Chaptarr.Http.Frontend;
+using NzbDrone.Core.Authentication;
 using NzbDrone.Core.Configuration;
 
 namespace Chaptarr.Core.Test.Http
@@ -59,8 +62,9 @@ namespace Chaptarr.Core.Test.Http
         [Test]
         public void should_disable_cache_and_serialize_expected_initialize_shape()
         {
-            var controller = new InitializeJsonController(
-                ConfigFileProviderProxy.Create("/chaptarr", "api-key", "Library", "dark", "DEVELOP"))
+            var config = ConfigFileProviderProxy.Create("/chaptarr", "api-key", "Library", "dark", "DEVELOP");
+            var users = new PlexUserService(PlexUserServiceFixture.CreateRepository(), LogManager.GetCurrentClassLogger());
+            var controller = new InitializeJsonController(config, users, new UserAccessService(users, config))
             {
                 ControllerContext = new ControllerContext
                 {
@@ -80,6 +84,7 @@ namespace Chaptarr.Core.Test.Http
 
             Assert.That(root.GetProperty("ApiRoot").GetString(), Is.EqualTo("/chaptarr/api/v1"));
             Assert.That(root.GetProperty("ApiKey").GetString(), Is.EqualTo("api-key"));
+            Assert.That(root.GetProperty("Role").GetString(), Is.EqualTo("admin"));
             Assert.That(root.GetProperty("InstanceName").GetString(), Is.EqualTo("Library"));
             Assert.That(root.GetProperty("Theme").GetString(), Is.EqualTo("dark"));
             Assert.That(root.GetProperty("Branch").GetString(), Is.EqualTo("develop"));

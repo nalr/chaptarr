@@ -1,9 +1,11 @@
 using System.Collections.Generic;
 using System.Linq;
+using Chaptarr.Http.Authentication;
 using Chaptarr.Http.Extensions;
 using Chaptarr.Http.Frontend.Mappers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NLog;
 
@@ -60,6 +62,11 @@ namespace Chaptarr.Http.Frontend
 
             if (mapper != null)
             {
+                if (HttpContext.IsLimitedUser() && !LimitedAccessPolicy.IsAllowed(mapper))
+                {
+                    return StatusCode(StatusCodes.Status403Forbidden);
+                }
+
                 var result = mapper.GetResponse(path);
 
                 if (result != null)

@@ -25,11 +25,13 @@ function PlexUserRow(props) {
     name,
     email,
     status,
+    role,
     requestedAt,
     lastSignIn,
     isUpdating,
     onApprovePress,
     onBlockPress,
+    onRolePress,
     onRemovePress
   } = props;
 
@@ -43,6 +45,10 @@ function PlexUserRow(props) {
     onBlockPress(id);
   }, [id, onBlockPress]);
 
+  const handleRolePress = useCallback(() => {
+    onRolePress(id, role === 'admin' ? 'makelimited' : 'makeadmin');
+  }, [id, role, onRolePress]);
+
   const handleRemovePress = useCallback(() => {
     onRemovePress(id);
   }, [id, onRemovePress]);
@@ -54,6 +60,10 @@ function PlexUserRow(props) {
 
       <TableRowCell>
         <Label kind={kind}>{label}</Label>
+      </TableRowCell>
+
+      <TableRowCell>
+        {role === 'admin' ? translate('PlexUsersAdmin') : translate('PlexUsersLimited')}
       </TableRowCell>
 
       <RelativeDateCellConnector date={requestedAt} />
@@ -70,6 +80,17 @@ function PlexUserRow(props) {
             >
               {translate('PlexUsersApprove')}
             </Button>
+        }
+
+        {
+          status === 'approved' ?
+            <Button
+              isDisabled={isUpdating}
+              onPress={handleRolePress}
+            >
+              {role === 'admin' ? translate('PlexUsersMakeLimited') : translate('PlexUsersMakeAdmin')}
+            </Button> :
+            null
         }
 
         {
@@ -100,11 +121,13 @@ PlexUserRow.propTypes = {
   name: PropTypes.string,
   email: PropTypes.string,
   status: PropTypes.string.isRequired,
+  role: PropTypes.string.isRequired,
   requestedAt: PropTypes.string,
   lastSignIn: PropTypes.string,
   isUpdating: PropTypes.bool.isRequired,
   onApprovePress: PropTypes.func.isRequired,
   onBlockPress: PropTypes.func.isRequired,
+  onRolePress: PropTypes.func.isRequired,
   onRemovePress: PropTypes.func.isRequired
 };
 
