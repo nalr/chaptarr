@@ -31,6 +31,7 @@ using NLog;
 using NUnit.Framework;
 using NzbDrone.Core.Authentication;
 using NzbDrone.Core.Books;
+using NzbDrone.Core.Books.Services;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.RootFolders;
 using NzbDrone.SignalR;
